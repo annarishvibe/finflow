@@ -78,6 +78,20 @@ https://annarishvibe.github.io/finflow/index.html
 Иначе письмо со ссылкой восстановления не сможет вернуть пользователя
 в приложение. Для локальной разработки добавьте `http://localhost:8000`.
 
+## Публикация на GitHub Pages
+
+Репозиторий: <https://github.com/annarishvibe/finflow>.
+
+1. Откройте **Settings → Pages**.
+2. В разделе **Build and deployment** выберите **Deploy from a branch**.
+3. Укажите ветку `main` и папку `/` (корень), сохраните.
+4. Через 1–2 минуты приложение будет доступно по адресу
+   <https://annarishvibe.github.io/finflow/>.
+
+После публикации добавьте этот адрес в Supabase → **Authentication → URL
+Configuration** (см. раздел выше), чтобы работали подтверждение почты и
+восстановление пароля.
+
 ## ИИ-советник
 
 Два режима в **Настройки → Подключение ИИ**:
