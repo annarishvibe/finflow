@@ -14,6 +14,19 @@ const AI_KEY_STORAGE = 'finflow.aiKey';
    В сборке / настройках ключ не хранится. */
 const AI_ENV_KEY = String((window && window.ZVENO_API) || '').trim();
 
+/* Ключ ИИ: сначала переменная окружения (window.ZVENO_API или сервер /api/ai-key),
+   затем сохранённый в браузере ключ. */
+async function loadAiEnvKey() {
+  const fromWindow = String((window && window.ZVENO_API) || '').trim();
+  if (fromWindow) return fromWindow;
+  try {
+    const r = await fetch('/api/ai-key');
+    const j = await r.json();
+    if (j && j.key) return String(j.key);
+  } catch (err) { /* нет endpoint на хостинге — падём на localStorage */ }
+  try { return localStorage.getItem(AI_KEY_STORAGE) || ''; } catch (err) { return ''; }
+}
+
 /* Ссылка восстановления приходит с токенами в hash. supabase-js забирает их
    при создании клиента и очищает адрес, поэтому запоминаем hash заранее. */
 const INITIAL_AUTH_HASH = window.location.hash || '';
@@ -1850,7 +1863,11 @@ async function askAI(text) {
   renderChat();
 
   const ai = state.settings.ai;
-  const effectiveAiKey = ai.apiKey || AI_ENV_KEY;
+  let effectiveAiKey = ai.apiKey || AI_ENV_KEY;
+  if (ai.mode === 'remote' && !effectiveAiKey) {
+    effectiveAiKey = await loadAiEnvKey();
+    if (effectiveAiKey) state.settings.ai.apiKey = effectiveAiKey;
+  }
   if (ai.mode === 'remote' && !effectiveAiKey) {
     await sleep(250);
     pushChatMessage({
