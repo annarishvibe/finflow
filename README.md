@@ -69,12 +69,14 @@ python -m http.server 3000
 - URL: `https://jjncpdxzhvqfqsyeruwd.supabase.co`
 - Миграции (применены в проекте):
   - `supabase/migrations/0001_init.sql` — таблицы, индексы, триггеры, RLS;
-  - `supabase/migrations/0002_autoconfirm_email.sql` — автоподтверждение email.
+  - `supabase/migrations/0002_autoconfirm_email.sql` — автоподтверждение email;
+  - `supabase/migrations/0003_harden_functions.sql` — безопасность функций.
 
 Если нужно воссоздать схему в другом проекте, выполните SQL из миграций
 по порядку в Supabase SQL Editor. Первая создаёт таблицы, индексы, триггеры
 профиля и `updated_at`, включает RLS и политики доступа. Вторая подтверждает
-почту сразу после регистрации.
+почту сразу после регистрации. Третья закрывает служебные функции от вызова
+через API.
 
 ### Обязательно: Site URL и Redirect URLs
 
@@ -176,7 +178,8 @@ finflow/
 ├── README.md
 └── supabase/migrations/
     ├── 0001_init.sql                # схема, триггеры и RLS-политики
-    └── 0002_autoconfirm_email.sql   # автоподтверждение email при регистрации
+    ├── 0002_autoconfirm_email.sql   # автоподтверждение email при регистрации
+    └── 0003_harden_functions.sql    # фиксированный search_path и права функций
 ```
 
 Графики строятся собственным SVG-кодом. Внешние зависимости: шрифты Google
