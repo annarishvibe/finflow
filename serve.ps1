@@ -1,8 +1,9 @@
 param([switch]$NoBrowser)
 
-# FinFlow — локальный сервер без Python и Node.js.
-# Запуск: двойной клик по start-finflow.cmd
-# Открывает http://localhost:3000/ и раздаёт файлы из этой папки.
+# FinFlow - tiny local static server for Windows.
+# No Python or Node.js required.
+# Run: double-click start-finflow.cmd
+# Serves this folder at http://localhost:3000/
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
@@ -33,17 +34,17 @@ try {
 } catch {
   $errText = "$(Get-Date -Format o) $($_.Exception.GetType().FullName): $($_.Exception.Message)"
   try { [System.IO.File]::WriteAllText((Join-Path $env:TEMP 'finflow-server.log'), $errText) } catch {}
-  Write-Host "Не удалось занять порт $port." -ForegroundColor Red
+  Write-Host "Cannot start the server on port $port." -ForegroundColor Red
   Write-Host $errText -ForegroundColor DarkRed
-  Write-Host "Возможно, сервер уже запущен: откройте http://localhost:$port/ в браузере."
-  Read-Host "Нажмите Enter, чтобы закрыть"
+  Write-Host "Maybe it is already running - just open $prefix in your browser."
+  Read-Host "Press Enter to close"
   exit 1
 }
 
 Write-Host ""
-Write-Host " FinFlow запущен: $prefix" -ForegroundColor Green
-Write-Host " Не закрывайте это окно, пока работаете с приложением."
-Write-Host " Остановить сервер: Ctrl+C или закрыть окно."
+Write-Host " FinFlow is running: $prefix" -ForegroundColor Green
+Write-Host " Keep this window open while you use the app."
+Write-Host " Stop the server: Ctrl+C or close this window."
 Write-Host ""
 
 if (-not $NoBrowser) {
@@ -86,7 +87,7 @@ while ($listener.IsListening) {
       $res.OutputStream.Write($bytes, 0, $bytes.Length)
     } else {
       $res.StatusCode = 404
-      $msg = [System.Text.Encoding]::UTF8.GetBytes("404 — файл не найден: $path")
+      $msg = [System.Text.Encoding]::UTF8.GetBytes("404 - file not found: $path")
       $res.ContentType = 'text/plain; charset=utf-8'
       $res.ContentLength64 = $msg.Length
       $res.OutputStream.Write($msg, 0, $msg.Length)
