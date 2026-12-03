@@ -574,14 +574,14 @@
                   <span>Модель</span>
                   <input type="text" id="aiModel" placeholder="gpt-4o-mini" spellcheck="false">
                 </label>
-                <label class="field">
+                <label class="field" id="aiKeyField">
                   <span>API-ключ</span>
                   <div class="key-wrap">
                     <input type="password" id="aiKey" placeholder="sk-..." spellcheck="false">
                     <button type="button" class="eye-btn" data-action="toggle-key" aria-label="Показать или скрыть ключ">👁</button>
                   </div>
                 </label>
-                <p class="field-hint">Ключ хранится только в localStorage этого браузера и отправляется напрямую в выбранный вами API. Для работы онлайн-режима откройте приложение через локальный сервер (см. README).</p>
+                <p class="field-hint">Ключ берётся из переменной окружения ZVENO_API хостинга (или хранится в localStorage браузера) и отправляется напрямую в выбранный API. Для работы онлайн-режима откройте приложение через локальный сервер (см. README).</p>
                 <div class="btn-row">
                   <button class="btn btn-primary" data-action="save-ai">Сохранить</button>
                   <button class="btn btn-ghost" data-action="test-ai">Проверить связь</button>

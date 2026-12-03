@@ -1898,6 +1898,8 @@ function renderSettings() {
   if (pill) pill.textContent = ai.mode === 'remote' ? 'Онлайн' : 'Локально';
   const fields = $('#aiFields');
   if (fields) fields.classList.toggle('disabled', ai.mode !== 'remote');
+  const keyField = $('#aiKeyField');
+  if (keyField) keyField.hidden = !!AI_ENV_KEY;
 
   const active = document.activeElement;
   const editingFields = fields && fields.contains(active);
