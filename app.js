@@ -10,6 +10,9 @@ const SUPABASE_URL = 'https://jjncpdxzhvqfqsyeruwd.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpqbmNwZHh6aHZxZnFzeWVydXdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzUyMzEsImV4cCI6MjExMTUxMTIzMX0.mfhDl0CEQRm6Jt_cx5-GUersH1IqqFWAo_9dW00FwS4';
 const THEME_KEY = 'finflow.theme';
 const AI_KEY_STORAGE = 'finflow.aiKey';
+/* Ключ ИИ берётся из переменной окружения хостинга (инъекция через window.ZVENO_API).
+   В сборке / настройках ключ не хранится. */
+const AI_ENV_KEY = String((window && window.ZVENO_API) || '').trim();
 
 /* Ссылка восстановления приходит с токенами в hash. supabase-js забирает их
    при создании клиента и очищает адрес, поэтому запоминаем hash заранее. */
@@ -59,7 +62,7 @@ const MONTHS_GEN = ['января', 'февраля', 'марта', 'апрел�
 const MONTHS_SHORT = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
-const DEFAULT_AI = { mode: 'local', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' };
+const DEFAULT_AI = { mode: 'local', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: AI_ENV_KEY };
 const CHAT_SUGGESTIONS = [
   'Куда уходят деньги?',
   'Как накопить больше?',
@@ -246,7 +249,7 @@ function normalizeState(raw) {
 function loadState() {
   const base = freshState();
   try {
-    base.settings.ai.apiKey = localStorage.getItem(AI_KEY_STORAGE) || '';
+    base.settings.ai.apiKey = AI_ENV_KEY || localStorage.getItem(AI_KEY_STORAGE) || '';
   } catch (err) {
     console.warn('Не удалось прочитать локальные настройки', err);
   }
@@ -2274,7 +2277,7 @@ function readAIForm() {
     mode: state.settings.ai.mode,
     baseUrl: ($('#aiBaseUrl')?.value || DEFAULT_AI.baseUrl).trim(),
     model: ($('#aiModel')?.value || DEFAULT_AI.model).trim(),
-    apiKey: ($('#aiKey')?.value || '').trim()
+    apiKey: (($('#aiKey')?.value || '').trim() || AI_ENV_KEY)
   };
 }
 
