@@ -2034,7 +2034,7 @@ function makeDemoOps() {
   const now = new Date();
   const push = (type, category, date, amount, note) => {
     ops.push({
-      id: uid() + ops.length,
+      id: uid(),
       type,
       category,
       date,
