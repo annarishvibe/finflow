@@ -2111,6 +2111,7 @@ body.auth-locked .auth-screen { display: grid; }
 .auth-help { font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .auth-note { font-size: 10.5px; line-height: 1.5; color: var(--muted); text-align: center; }
 .auth-back { align-self: center; font-size: 12px; }
+.auth-resend { align-self: center; font-size: 11.5px; margin-top: 2px; text-align: center; }
 
 .pw-rules {
   display: grid;

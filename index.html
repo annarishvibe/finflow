@@ -55,6 +55,7 @@
           <button type="button" class="link-btn" id="forgotPassword">Забыли пароль?</button>
         </div>
         <button class="btn btn-primary auth-submit" type="submit">Войти</button>
+        <button type="button" class="link-btn auth-resend" id="resendConfirm" hidden>Отправить письмо с подтверждением ещё раз</button>
       </form>
 
       <form class="auth-form" id="registerForm" autocomplete="on" hidden>
@@ -93,7 +94,7 @@
           </div>
         </label>
         <button class="btn btn-primary auth-submit" type="submit">Создать аккаунт</button>
-        <p class="auth-note">Данные аккаунта и операции сохраняются в защищённой базе Supabase.</p>
+        <p class="auth-note">Данные аккаунта и операции сохраняются в защищённой базе Supabase. Письмо с подтверждением приходит с адреса noreply@mail.app.supabase.io — проверьте папку «Спам».</p>
       </form>
 
       <form class="auth-form" id="forgotForm" hidden>

@@ -512,6 +512,8 @@ function showAuthForm(name) {
   });
   const tabs = $('.auth-tabs');
   if (tabs) tabs.hidden = name !== 'login' && name !== 'register';
+  const resend = $('#resendConfirm');
+  if (resend) resend.hidden = true;
   if (name === 'forgot') {
     const email = $('#forgotEmail');
     if (email) email.value = $('#loginEmail')?.value || '';
@@ -576,6 +578,7 @@ function authErrorMessage(error) {
   if (message.includes('invalid login credentials')) return 'Неверная почта или пароль.';
   if (message.includes('email not confirmed')) return 'Подтвердите почту по ссылке из письма, затем войдите.';
   if (message.includes('user already registered')) return 'Аккаунт с такой почтой уже есть. Войдите или восстановите пароль.';
+  if (message.includes('email rate limit') || message.includes('over_email_send_rate_limit')) return 'Слишком много писем за короткое время. Встроенная почта Supabase ограничена несколькими письмами в час — подождите 10–15 минут и попробуйте снова.';
   if (message.includes('rate limit') || message.includes('too many')) return 'Слишком много попыток. Попробуйте через несколько минут.';
   if (message.includes('password')) return 'Пароль не принят. Используйте не менее 8 символов, латиницу, цифры и спецсимволы.';
   if (message.includes('failed to fetch') || message.includes('network')) return 'Нет связи с Supabase. Проверьте интернет и попробуйте снова.';
@@ -672,6 +675,31 @@ function bindAuthEvents() {
   $('#backToLogin')?.addEventListener('click', () => {
     showAuthForm('login');
   });
+  $('#resendConfirm')?.addEventListener('click', async () => {
+    if (!sb) return;
+    const email = $('#loginEmail').value.trim() || $('#resendConfirm').dataset.email || '';
+    if (!email) {
+      setAuthMessage('Сначала укажите электронную почту.', 'err');
+      return;
+    }
+    setAuthMessage('');
+    setAuthBusy(true);
+    try {
+      const redirect = authRedirectUrl();
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email,
+        options: redirect ? { emailRedirectTo: redirect } : undefined
+      });
+      if (error) throw error;
+      $('#resendConfirm').hidden = true;
+      setAuthMessage('Письмо отправлено повторно. Проверьте почту и папку «Спам».', 'ok');
+    } catch (err) {
+      setAuthMessage(authErrorMessage(err), 'err');
+    } finally {
+      setAuthBusy(false);
+    }
+  });
 
   $('#registerPassword')?.addEventListener('input', event => {
     updatePasswordUI(event.target.value, $('#registerRules'), $('#registerStrength'));
@@ -693,6 +721,12 @@ function bindAuthEvents() {
       await enterApp(data.session);
     } catch (err) {
       setAuthMessage(authErrorMessage(err), 'err');
+      const resend = $('#resendConfirm');
+      if (resend) {
+        const unconfirmed = /email not confirmed/i.test(String(err?.message || ''));
+        resend.hidden = !unconfirmed;
+        resend.dataset.email = email;
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -724,10 +758,16 @@ function bindAuthEvents() {
       if (data.session) {
         await enterApp(data.session);
       } else {
-        setAuthMessage('Аккаунт создан. Проверьте почту, подтвердите адрес и войдите.', 'ok');
-        $('#loginEmail').value = email;
-        showAuthForm('login');
-        setAuthMessage('Аккаунт создан. Проверьте почту, подтвердите адрес и войдите.', 'ok');
+        const identities = data.user?.identities;
+        if (Array.isArray(identities) && identities.length === 0) {
+          $('#loginEmail').value = email;
+          showAuthForm('login');
+          setAuthMessage('Эта почта уже зарегистрирована. Войдите с паролем или нажмите «Забыли пароль?».', 'err');
+        } else {
+          $('#loginEmail').value = email;
+          showAuthForm('login');
+          setAuthMessage('Аккаунт создан. Проверьте почту, подтвердите адрес и войдите. Письмо приходит с noreply@mail.app.supabase.io — проверьте «Спам».', 'ok');
+        }
       }
     } catch (err) {
       setAuthMessage(authErrorMessage(err), 'err');
