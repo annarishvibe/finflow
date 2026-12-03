@@ -1809,13 +1809,13 @@ function financialContext() {
 Всего записей за месяц: ${s.ops.length}.`;
 }
 
-async function requestRemote(question) {
+async function requestRemote(question, apiKeyOverride) {
   const ai = state.settings.ai;
   const base = ai.baseUrl.replace(/\/+$/, '');
   const history = state.chat.slice(-12).map(m => ({ role: m.role, content: m.content }));
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ai.apiKey}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKeyOverride || ai.apiKey || AI_ENV_KEY}` },
     body: JSON.stringify({
       model: ai.model || 'gpt-4o-mini',
       temperature: 0.6,
@@ -1850,11 +1850,12 @@ async function askAI(text) {
   renderChat();
 
   const ai = state.settings.ai;
-  if (ai.mode === 'remote' && !ai.apiKey) {
+  const effectiveAiKey = ai.apiKey || AI_ENV_KEY;
+  if (ai.mode === 'remote' && !effectiveAiKey) {
     await sleep(250);
     pushChatMessage({
       role: 'assistant',
-      content: 'Онлайн-режим включён, но API-ключ не сохранён. Откройте **Настройки → Подключение ИИ**, вставьте ключ и нажмите «Сохранить». А пока я могу ответить в локальном режиме — просто переключите его там же.',
+      content: 'Онлайн-режим включён, но API-ключ не найден. Проверьте переменную окружения ZVENO_API хостинга или вставьте ключ в настройках. А пока я могу ответить в локальном режиме — просто переключите его там же.',
       ts: Date.now()
     });
     renderChat();
@@ -1866,7 +1867,7 @@ async function askAI(text) {
   try {
     let reply;
     if (ai.mode === 'remote') {
-      reply = await requestRemote(message);
+      reply = await requestRemote(message, effectiveAiKey);
     } else {
       await sleep(420 + Math.random() * 380);
       reply = localAdvice(message);
