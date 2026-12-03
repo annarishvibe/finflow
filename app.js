@@ -11,6 +11,11 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const THEME_KEY = 'finflow.theme';
 const AI_KEY_STORAGE = 'finflow.aiKey';
 
+/* Ссылка восстановления приходит с токенами в hash. supabase-js забирает их
+   при создании клиента и очищает адрес, поэтому запоминаем hash заранее. */
+const INITIAL_AUTH_HASH = window.location.hash || '';
+const INITIAL_AUTH_SEARCH = window.location.search || '';
+
 const sb = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -20,6 +25,7 @@ const sb = window.supabase
 let currentUser = null;
 let remoteReady = false;
 let recoveryMode = false;
+let authLinkBroken = false;
 let suppressProfileSync = false;
 
 const EXPENSE_CATS = [
@@ -570,13 +576,16 @@ function updatePasswordUI(value, rulesEl, strengthEl) {
 
 function authRedirectUrl() {
   if (!/^https?:$/.test(window.location.protocol)) return null;
-  return `${window.location.origin}${window.location.pathname}`;
+  const { origin, pathname } = window.location;
+  // Возвращаем адрес без index.html, чтобы он совпадал с Site URL в Supabase.
+  return `${origin}${pathname.replace(/index\.html?$/i, '')}`;
 }
 
 function authErrorMessage(error) {
   const message = String(error?.message || error || '').toLowerCase();
   if (message.includes('invalid login credentials')) return 'Неверная почта или пароль.';
   if (message.includes('email not confirmed')) return 'Подтвердите почту по ссылке из письма, затем войдите.';
+  if (message.includes('session missing') || message.includes('not authenticated') || message.includes('invalid claim')) return 'Ссылка уже использована или устарела. Запросите новое письмо для смены пароля.';
   if (message.includes('user already registered')) return 'Аккаунт с такой почтой уже есть. Войдите или восстановите пароль.';
   if (message.includes('email rate limit') || message.includes('over_email_send_rate_limit')) return 'Слишком много писем за короткое время. Встроенная почта Supabase ограничена несколькими письмами в час — подождите 10–15 минут и попробуйте снова.';
   if (message.includes('rate limit') || message.includes('too many')) return 'Слишком много попыток. Попробуйте через несколько минут.';
@@ -617,7 +626,7 @@ async function enterApp(session) {
 }
 
 async function handleSession(session) {
-  if (recoveryMode) return;
+  if (recoveryMode || authLinkBroken) return;
   if (!session) {
     currentUser = null;
     remoteReady = false;
@@ -665,14 +674,17 @@ function bindAuthEvents() {
     }
     const tab = event.target.closest('[data-auth-tab]');
     if (tab) {
+      authLinkBroken = false;
       showAuthForm(tab.dataset.authTab === 'register' ? 'register' : 'login');
     }
   });
 
   $('#forgotPassword')?.addEventListener('click', () => {
+    authLinkBroken = false;
     showAuthForm('forgot');
   });
   $('#backToLogin')?.addEventListener('click', () => {
+    authLinkBroken = false;
     showAuthForm('login');
   });
   $('#resendConfirm')?.addEventListener('click', async () => {
@@ -711,6 +723,7 @@ function bindAuthEvents() {
   $('#loginForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!sb) return;
+    authLinkBroken = false;
     const email = $('#loginEmail').value.trim();
     const password = $('#loginPassword').value;
     setAuthMessage('');
@@ -735,6 +748,7 @@ function bindAuthEvents() {
   $('#registerForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!sb) return;
+    authLinkBroken = false;
     const email = $('#registerEmail').value.trim();
     const password = $('#registerPassword').value;
     const confirm = $('#registerConfirm').value;
@@ -779,6 +793,7 @@ function bindAuthEvents() {
   $('#forgotForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     if (!sb) return;
+    authLinkBroken = false;
     const email = $('#forgotEmail').value.trim();
     const redirect = authRedirectUrl();
     setAuthMessage('');
@@ -835,7 +850,7 @@ function bindAuthEvents() {
       return;
     }
     if (event === 'SIGNED_OUT') {
-      setTimeout(() => handleSession(null), 0);
+      if (!recoveryMode && !authLinkBroken) setTimeout(() => handleSession(null), 0);
       return;
     }
     if (recoveryMode) return;
@@ -845,16 +860,40 @@ function bindAuthEvents() {
   });
 }
 
+function authLinkError() {
+  for (const part of [INITIAL_AUTH_HASH, INITIAL_AUTH_SEARCH]) {
+    if (!part) continue;
+    const params = new URLSearchParams(part.replace(/^[#?]/, ''));
+    const description = params.get('error_description');
+    const code = params.get('error_code') || params.get('error');
+    if (!description && !code) continue;
+    if (/expired|otp_expired/i.test(`${code} ${description || ''}`)) {
+      return 'Срок действия ссылки истёк или она уже использована. Запросите новое письмо.';
+    }
+    return description || 'Ссылка недействительна. Запросите новое письмо.';
+  }
+  return '';
+}
+
 async function bootstrapAuth() {
   if (!sb) return;
-  const hash = window.location.hash || '';
-  if (/type=recovery/i.test(hash)) {
+  const isRecovery = /type=recovery/i.test(INITIAL_AUTH_HASH) || /type=recovery/i.test(INITIAL_AUTH_SEARCH);
+  if (isRecovery) {
     recoveryMode = true;
+    document.body.classList.add('auth-locked');
     showAuthForm('newpass');
     setAuthMessage('Ссылка подтверждена. Придумайте новый пароль для аккаунта.', 'ok');
-  } else if (/error_description=/i.test(hash)) {
-    const params = new URLSearchParams(hash.replace(/^#/, ''));
-    setAuthMessage(params.get('error_description') || 'Ссылка недействительна или устарела.', 'err');
+  } else {
+    const linkError = authLinkError();
+    if (linkError) {
+      authLinkBroken = true;
+      showAuthForm('forgot');
+      setAuthMessage(linkError, 'err');
+      return;
+    }
+    if (window.location.protocol === 'file:') {
+      setAuthMessage('Приложение открыто как файл. Для входа и восстановления пароля запустите start-finflow.cmd и откройте http://localhost:3000/', 'err');
+    }
   }
   try {
     const { data, error } = await sb.auth.getSession();

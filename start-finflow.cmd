@@ -1,0 +1,6 @@
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+echo Starting FinFlow at http://localhost:3000/
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1" %*
+pause
