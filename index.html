@@ -94,7 +94,7 @@
           </div>
         </label>
         <button class="btn btn-primary auth-submit" type="submit">Создать аккаунт</button>
-        <p class="auth-note">Данные аккаунта и операции сохраняются в защищённой базе Supabase. Письмо с подтверждением приходит с адреса noreply@mail.app.supabase.io — проверьте папку «Спам».</p>
+        <p class="auth-note">Данные аккаунта и операции сохраняются в защищённой базе Supabase. После регистрации вход выполняется сразу — письмо с подтверждением не требуется.</p>
       </form>
 
       <form class="auth-form" id="forgotForm" hidden>
@@ -497,6 +497,27 @@
                 </div>
               </div>
               <p class="setting-text">Операции, тема и настройки ИИ хранятся в защищённой базе и доступны с любого устройства после входа.</p>
+              <form class="account-password" id="accountPasswordForm">
+                <strong>Смена пароля</strong>
+                <label class="field">
+                  <span>Новый пароль</span>
+                  <div class="password-wrap">
+                    <input type="password" id="accountNewPassword" placeholder="8+ символов, A–z, 0–9, спецсимвол" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" data-eye="accountNewPassword" aria-label="Показать пароль">👁</button>
+                  </div>
+                </label>
+                <label class="field">
+                  <span>Повторите пароль</span>
+                  <div class="password-wrap">
+                    <input type="password" id="accountNewPasswordConfirm" placeholder="Ещё раз" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" data-eye="accountNewPasswordConfirm" aria-label="Показать пароль">👁</button>
+                  </div>
+                </label>
+                <p class="pw-hint" id="accountPasswordMessage" role="status" hidden></p>
+                <div class="btn-row">
+                  <button class="btn btn-ghost" type="submit">Сменить пароль</button>
+                </div>
+              </form>
               <div class="btn-row">
                 <button class="btn btn-ghost" data-action="sign-out">Выйти из аккаунта</button>
               </div>

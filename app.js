@@ -585,6 +585,7 @@ function authErrorMessage(error) {
   const message = String(error?.message || error || '').toLowerCase();
   if (message.includes('invalid login credentials')) return 'Неверная почта или пароль.';
   if (message.includes('email not confirmed')) return 'Подтвердите почту по ссылке из письма, затем войдите.';
+  if (message.includes('different from the old') || message.includes('should be different')) return 'Новый пароль должен отличаться от текущего.';
   if (message.includes('session missing') || message.includes('not authenticated') || message.includes('invalid claim')) return 'Ссылка уже использована или устарела. Запросите новое письмо для смены пароля.';
   if (message.includes('user already registered')) return 'Аккаунт с такой почтой уже есть. Войдите или восстановите пароль.';
   if (message.includes('email rate limit') || message.includes('over_email_send_rate_limit')) return 'Слишком много писем за короткое время. Встроенная почта Supabase ограничена несколькими письмами в час — подождите 10–15 минут и попробуйте снова.';
@@ -780,7 +781,13 @@ function bindAuthEvents() {
         } else {
           $('#loginEmail').value = email;
           showAuthForm('login');
-          setAuthMessage('Аккаунт создан. Проверьте почту, подтвердите адрес и войдите. Письмо приходит с noreply@mail.app.supabase.io — проверьте «Спам».', 'ok');
+          setAuthMessage('Аккаунт создан. Выполняем вход…', 'ok');
+          const { data: signInData, error: signInError } = await sb.auth.signInWithPassword({ email, password });
+          if (!signInError && signInData.session) {
+            await enterApp(signInData.session);
+          } else {
+            setAuthMessage('Аккаунт создан. Проверьте почту, подтвердите адрес и войдите. Письмо приходит с noreply@mail.app.supabase.io — проверьте «Спам».', 'ok');
+          }
         }
       }
     } catch (err) {
@@ -838,6 +845,40 @@ function bindAuthEvents() {
       setAuthMessage(authErrorMessage(err), 'err');
     } finally {
       setAuthBusy(false);
+    }
+  });
+
+  $('#accountPasswordForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!sb || !currentUser) return;
+    const password = $('#accountNewPassword').value;
+    const confirm = $('#accountNewPasswordConfirm').value;
+    const message = $('#accountPasswordMessage');
+    const submit = event.target.querySelector('button[type="submit"]');
+    const show = (text, kind) => {
+      if (!message) return;
+      message.hidden = false;
+      message.textContent = text;
+      message.className = `pw-hint ${kind}`;
+    };
+    if (!validatePassword(password)) {
+      show('Пароль должен содержать 8+ символов, заглавные и строчные латинские буквы, цифру и спецсимвол.', 'err');
+      return;
+    }
+    if (password !== confirm) {
+      show('Пароли не совпадают.', 'err');
+      return;
+    }
+    if (submit) submit.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw error;
+      event.target.reset();
+      show('Пароль обновлён. Используйте его при следующем входе.', 'ok');
+    } catch (err) {
+      show(authErrorMessage(err), 'err');
+    } finally {
+      if (submit) submit.disabled = false;
     }
   });
 
