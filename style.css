@@ -2235,6 +2235,23 @@ body.auth-locked .auth-screen { display: grid; }
   .auth-foot { justify-content: center; text-align: center; }
 }
 
+/* ---------- очень маленькие телефоны ---------- */
+@media (max-width: 380px) {
+  .main { padding: 13px 11px 90px; }
+  .topbar h1 { font-size: 20px; }
+  .hero-value { font-size: 27px; }
+  .balance-hero { min-height: 204px; padding: 16px 14px 13px; }
+  .hero-spark { width: 52%; height: 64px; }
+  .stat-stack { gap: 6px; }
+  .stat-stack .stat-card { padding: 9px; min-height: 80px; }
+  .stat-stack .stat-value { font-size: 13px; }
+  .stat-stack .stat-top { font-size: 10px; }
+  .card { padding: 13px 11px; border-radius: 16px; }
+  .chat-shell { border-radius: 16px 16px 0 0; }
+  .fab { bottom: 14px; right: 14px; }
+  .toasts { bottom: 76px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
