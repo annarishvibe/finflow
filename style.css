@@ -1869,9 +1869,9 @@ select option { background: var(--panel); color: var(--text); }
     bottom: 12px;
     display: flex;
     justify-content: space-around;
-    padding: 6px;
+    padding: 10px;
     border: 1px solid var(--line-strong);
-    border-radius: 22px;
+    border-radius: 26px;
     background: var(--panel);
     background: color-mix(in srgb, var(--panel) 88%, transparent);
     backdrop-filter: blur(16px);
@@ -1881,15 +1881,15 @@ select option { background: var(--panel); color: var(--text); }
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    padding: 6px 9px;
-    border-radius: 14px;
-    font-size: 9px;
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: 18px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--muted);
     transition: color .18s, background .18s;
   }
-  .mobile-nav button svg { width: 19px; height: 19px; }
+  .mobile-nav button svg { width: 32px; height: 32px; }
   .mobile-nav button.active {
     color: var(--text);
     background: linear-gradient(120deg, var(--income-soft), var(--accent-soft));
