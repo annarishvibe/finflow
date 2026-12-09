@@ -62,6 +62,8 @@ const EXPENSE_CATS = [
 const INCOME_CATS = [
   { id: 'salary', name: 'Зарплата', icon: '💼', color: '#3ee08f' },
   { id: 'deposit', name: 'Проценты по вкладу', icon: '🏦', color: '#b8ff6a' },
+  { id: 'vkl', name: 'Вклад', icon: '🏦', color: '#b8ff6a' },
+  { id: 'broker', name: 'Брокерский счёт', icon: '📈', color: '#5cc8ff' },
   { id: 'savings', name: 'Накопительный счёт', icon: '🪙', color: '#5cc8ff' },
   { id: 'vacation', name: 'Отпускные', icon: '🌴', color: '#ffe066' },
   { id: 'side', name: 'Подработка', icon: '💡', color: '#7dd3fc' },
