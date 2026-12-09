@@ -48,7 +48,12 @@ const EXPENSE_CATS = [
   { id: 'products', name: 'Продукты', icon: '🛒', color: '#3ee08f' },
   { id: 'health', name: 'Здоровье', icon: '🩺', color: '#b8ff6a' },
   { id: 'restaurants', name: 'Рестораны', icon: '🍽️', color: '#ffe066' },
-  { id: 'online', name: 'Интернет-заказы', icon: '📦', color: '#5cc8ff' },
+  { id: 'market', name: 'Маркетплейсы', icon: '🛍️', color: '#5cc8ff' },
+  { id: 'megafon', name: 'Мегафон', icon: '🎙️', color: '#3ee08f' },
+  { id: 't2', name: 'Т-2', icon: '📡', color: '#b8ff6a' },
+  { id: 'mts', name: 'МТС', icon: '🛰️', color: '#5cc8ff' },
+  { id: 'beeline', name: 'Билайн', icon: '📶', color: '#ffe066' },
+  { id: 'pharmacies', name: 'Аптеки', icon: '💊', color: '#ff8fc7' },
   { id: 'transport', name: 'Транспорт', icon: '🚌', color: '#38bdf8' },
   { id: 'internet', name: 'Интернет', icon: '🌐', color: '#7ef0c1' },
   { id: 'housing', name: 'Оплата за квартиру', icon: '🏠', color: '#ff8fc7' },
@@ -671,6 +676,79 @@ async function signOut() {
   setAuthMessage('Вы вышли из аккаунта.', 'ok');
 }
 
+/* Выйти можно только после подтверждения пароля текущего аккаунта. */
+async function signOutWithPassword() {
+  const email = (currentUser && currentUser.email) || ($('#loginEmail') && $('#loginEmail').value || '').trim();
+  const password = ($('#loginPassword') && $('#loginPassword').value) || '';
+  if (!sb) return;
+  if (!email || !password) {
+    showAuthForm('login');
+    setAuthMessage('Выйти можно только после подтверждения пароля: введите логин и пароль.', 'err');
+    return;
+  }
+  try {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  } catch (err) {
+    setAuthMessage(authErrorMessage(err), 'err');
+    return;
+  }
+  await signOut();
+}
+
+/* Face ID / Touch ID — вход через платформенный аутентификатор (WebAuthn / passkey).
+   Требует клиента Supabase с поддержкой WebAuthn и зарегистрированного passkey. */
+async function faceIdSupported() {
+  try {
+    return Boolean(
+      window.PublicKeyCredential &&
+      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function' &&
+      await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+    );
+  } catch (err) {
+    return false;
+  }
+}
+
+async function signInWithFaceId() {
+  if (!sb) return;
+  if (typeof sb.auth.signInWithPasskey !== 'function' || !(await faceIdSupported())) {
+    setAuthMessage('Ваш браузер не поддерживает вход через Face ID / Touch ID. Используйте пароль.', 'err');
+    return;
+  }
+  setAuthBusy(true);
+  setAuthMessage('');
+  try {
+    const { data, error } = await sb.auth.signInWithPasskey({});
+    if (error) throw error;
+    if (data && data.session) await enterApp(data.session);
+    else setAuthMessage('Не удалось получить сессию. Попробуйте ещё раз через несколько секунд.', 'err');
+  } catch (err) {
+    setAuthMessage(authErrorMessage(err), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+async function registerFaceId() {
+  if (!sb) return;
+  if (typeof sb.auth.registerPasskey !== 'function' || !(await faceIdSupported())) {
+    setAuthMessage('Ваш браузер не поддерживает регистрацию Face ID / Touch ID.', 'err');
+    return;
+  }
+  setAuthBusy(true);
+  setAuthMessage('');
+  try {
+    const { data, error } = await sb.auth.registerPasskey({});
+    if (error) throw error;
+    setAuthMessage('Face ID / Touch ID добавлен. Теперь можно входить быстрее.', 'ok');
+  } catch (err) {
+    setAuthMessage(authErrorMessage(err), 'err');
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
 function bindAuthEvents() {
   if (!sb) {
     setAuthMessage('Не удалось загрузить Supabase. Проверьте подключение к интернету и обновите страницу.', 'err');
@@ -693,6 +771,14 @@ function bindAuthEvents() {
     if (tab) {
       authLinkBroken = false;
       showAuthForm(tab.dataset.authTab === 'register' ? 'register' : 'login');
+      return;
+    }
+    const passkey = event.target.closest('[data-auth-passkey], [data-auth-passkey-register]');
+    if (passkey) {
+      event.preventDefault();
+      if (passkey.hasAttribute('data-auth-passkey-register')) registerFaceId();
+      else signInWithFaceId();
+      return;
     }
   });
 
@@ -1128,6 +1214,7 @@ function navigate(page) {
   if (page === 'dashboard') renderDashboard();
   if (page === 'analytics') renderAnalytics();
   if (page === 'operations') renderOperations();
+  if (page === 'settings') renderSettings();
   updateChrome();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2221,9 +2308,9 @@ function makeDemoOps() {
     push('expense', 'restaurants', date(15), 2800 - salt * 60, 'Ужин в ресторане');
     if (back !== 3) push('expense', 'restaurants', date(23), 1250 + salt * 70, 'Кофе и десерт');
 
-    push('expense', 'online', date(7), 2650 + salt * 180, 'Ozon: мелочи для дома');
-    push('expense', 'online', date(18), 3400 - salt * 110, 'Wildberries: заказ одежды');
-    if (back === 1) push('expense', 'online', date(25), 7900, 'Маркетплейс: техника');
+    push('expense', 'market', date(7), 2650 + salt * 180, 'Ozon: мелочи для дома');
+    push('expense', 'market', date(18), 3400 - salt * 110, 'Wildberries: заказ одежды');
+    if (back === 1) push('expense', 'market', date(25), 7900, 'Маркетплейс: техника');
 
     [2, 4, 9, 11, 16, 21, 24].forEach((d, i) => {
       push('expense', 'transport', date(d), i % 3 === 0 ? 65 : i % 3 === 1 ? 65 : 290, i % 3 === 2 ? 'Такси' : 'Метро и автобус');
@@ -2550,7 +2637,7 @@ function bindEvents() {
         askAI(target.dataset.text);
         break;
       case 'sign-out':
-        signOut();
+        signOutWithPassword();
         break;
       default:
         break;
@@ -2650,10 +2737,10 @@ async function init() {
   bindEvents();
   bindAuthEvents();
   syncOpsFilterUI();
-  renderAll();
-  navigate('dashboard');
   applyTheme(document.documentElement.getAttribute('data-theme') || 'dark', false);
   await bootstrapAuth();
+  renderAll();
+  navigate('dashboard');
 }
 
 init();
