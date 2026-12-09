@@ -49,10 +49,7 @@ const EXPENSE_CATS = [
   { id: 'health', name: 'Здоровье', icon: '🩺', color: '#b8ff6a' },
   { id: 'restaurants', name: 'Рестораны', icon: '🍽️', color: '#ffe066' },
   { id: 'market', name: 'Маркетплейсы', icon: '🛍️', color: '#5cc8ff' },
-  { id: 'megafon', name: 'Мегафон', icon: '🎙️', color: '#3ee08f' },
-  { id: 't2', name: 'Т-2', icon: '📡', color: '#b8ff6a' },
-  { id: 'mts', name: 'МТС', icon: '🛰️', color: '#5cc8ff' },
-  { id: 'beeline', name: 'Билайн', icon: '📶', color: '#ffe066' },
+  { id: 'telecom', name: 'Оплата услуг связи (телефония)', icon: '📱', color: '#5cc8ff' },
   { id: 'pharmacies', name: 'Аптеки', icon: '💊', color: '#ff8fc7' },
   { id: 'transport', name: 'Транспорт', icon: '🚌', color: '#38bdf8' },
   { id: 'internet', name: 'Интернет', icon: '🌐', color: '#7ef0c1' },
@@ -74,6 +71,17 @@ const INCOME_CATS = [
 
 const ALL_CATS = [...EXPENSE_CATS, ...INCOME_CATS];
 const CAT_MAP = Object.fromEntries(ALL_CATS.map(c => [c.id, c]));
+
+/* Легаси-идентификаторы старых категорий связи → объединённая категория «Оплата услуг связи». */
+const LEGACY_CATEGORY_ALIASES = {
+  megafon: 'telecom',
+  t2: 'telecom',
+  mts: 'telecom',
+  beeline: 'telecom'
+};
+Object.keys(LEGACY_CATEGORY_ALIASES).forEach(id => {
+  CAT_MAP[id] = CAT_MAP[LEGACY_CATEGORY_ALIASES[id]];
+});
 
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -239,12 +247,15 @@ function normalizeState(raw) {
   base.ops = ops
     .filter(o => o && (o.type === 'expense' || o.type === 'income') && /^\d{4}-\d{2}-\d{2}$/.test(String(o.date || '')))
     .map(o => {
-      const categoryValid = o.type === 'income' ? incomeIds.has(o.category) : (CAT_MAP[o.category] && !incomeIds.has(o.category));
+      const category = o.type === 'income'
+        ? (incomeIds.has(o.category) ? o.category : 'other-in')
+        : (LEGACY_CATEGORY_ALIASES[o.category] || o.category || 'other');
+      const categoryValid = o.type === 'income' ? incomeIds.has(category) : Boolean(CAT_MAP[category]);
       return {
         id: String(o.id || uid()),
         type: o.type,
         amount: round2(o.amount),
-        category: categoryValid ? o.category : (o.type === 'income' ? 'other-in' : 'other'),
+        category: categoryValid ? category : (o.type === 'income' ? 'other-in' : 'other'),
         date: String(o.date).slice(0, 10),
         note: String(o.note || '').slice(0, 160),
         createdAt: Number(o.createdAt) || Date.now(),
