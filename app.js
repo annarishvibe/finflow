@@ -692,7 +692,7 @@ async function signOut() {
 /* Выйти можно только после подтверждения пароля текущего аккаунта. */
 async function signOutWithPassword() {
   const email = (currentUser && currentUser.email) || ($('#loginEmail') && $('#loginEmail').value || '').trim();
-  const password = ($('#loginPassword') && $('#loginPassword').value) || '';
+  const password = ($('#signOutPassword') && $('#signOutPassword').value) || ($('#loginPassword') && $('#loginPassword').value) || '';
   if (!sb) return;
   if (!email || !password) {
     showAuthForm('login');
