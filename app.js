@@ -1192,6 +1192,10 @@ function fitChatShell() {
 
 function navigate(page) {
   if (!VIEW_META[page]) return;
+  if (document.body.classList.contains('auth-locked') && !recoveryMode) {
+    showAuthForm('login');
+    return;
+  }
   ui.view = page;
   document.body.classList.toggle('chat-open', page === 'chat');
   $$('.view').forEach(v => v.classList.toggle('active', v.id === `view-${page}`));
